@@ -16,9 +16,15 @@ type apiRequest struct {
 	Tools     []apiTool         `json:"tools,omitempty"`
 	ToolChoice *apiToolChoice   `json:"tool_choice,omitempty"`
 
-	Temperature   *float64 `json:"temperature,omitempty"`
-	StopSequences []string `json:"stop_sequences,omitempty"`
-	Stream        bool     `json:"stream"`
+	Temperature   *float64     `json:"temperature,omitempty"`
+	StopSequences []string    `json:"stop_sequences,omitempty"`
+	Thinking      *apiThinking `json:"thinking,omitempty"`
+	Stream        bool         `json:"stream"`
+}
+
+type apiThinking struct {
+	Type         string `json:"type"`
+	BudgetTokens int    `json:"budget_tokens"`
 }
 
 type apiMessage struct {
@@ -176,6 +182,21 @@ func translateRequest(req *llm.Request, defaultMaxTokens int, autoCache bool) (*
 	// Tool choice
 	if req.ToolChoice != nil && !isNone {
 		body.ToolChoice = translateToolChoice(req.ToolChoice)
+	}
+
+	// Reasoning effort → thinking budget
+	if req.ReasoningEffort != "" {
+		budgets := map[string]int{
+			"low":    1024,
+			"medium": 4096,
+			"high":   16384,
+		}
+		if budget, ok := budgets[req.ReasoningEffort]; ok {
+			body.Thinking = &apiThinking{
+				Type:         "enabled",
+				BudgetTokens: budget,
+			}
+		}
 	}
 
 	// Auto-cache injection

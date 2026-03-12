@@ -297,3 +297,56 @@ func TestTranslateToolResult(t *testing.T) {
 		t.Fatalf("tool result message role: %q, want user", toolMsg.Role)
 	}
 }
+
+func TestTranslateRequestReasoningEffort(t *testing.T) {
+	req := &llm.Request{
+		Model:           "claude-sonnet-4-6",
+		Messages:        []llm.Message{llm.UserMsg("hello")},
+		ReasoningEffort: "high",
+	}
+	body, err := translateRequest(req, 4096, false)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if body.Thinking == nil {
+		t.Fatal("expected thinking field in request")
+	}
+	if body.Thinking.Type != "enabled" {
+		t.Fatalf("got thinking type %q, want enabled", body.Thinking.Type)
+	}
+	if body.Thinking.BudgetTokens != 16384 {
+		t.Fatalf("got budget_tokens %d, want 16384", body.Thinking.BudgetTokens)
+	}
+}
+
+func TestTranslateRequestReasoningEffortLow(t *testing.T) {
+	req := &llm.Request{
+		Model:           "claude-sonnet-4-6",
+		Messages:        []llm.Message{llm.UserMsg("hello")},
+		ReasoningEffort: "low",
+	}
+	body, err := translateRequest(req, 4096, false)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if body.Thinking == nil {
+		t.Fatal("expected thinking field")
+	}
+	if body.Thinking.BudgetTokens != 1024 {
+		t.Fatalf("got budget_tokens %d, want 1024", body.Thinking.BudgetTokens)
+	}
+}
+
+func TestTranslateRequestNoReasoningEffort(t *testing.T) {
+	req := &llm.Request{
+		Model:    "claude-sonnet-4-6",
+		Messages: []llm.Message{llm.UserMsg("hello")},
+	}
+	body, err := translateRequest(req, 4096, false)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if body.Thinking != nil {
+		t.Fatal("expected no thinking field when effort is empty")
+	}
+}

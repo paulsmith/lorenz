@@ -22,7 +22,7 @@ Based on the [Unified LLM Client Specification](https://github.com/strongdm/attr
 
 ## Constraints
 
-- Go 1.24+, stdlib only (no third-party packages)
+- Go 1.26+, stdlib only (no third-party packages)
 - All packages under `internal/` — no public API surface yet
 - `iter.Seq[StreamEvent]` for streaming (pull-based, matches the underlying SSE I/O model)
 - Single streaming dispatch path: `Complete()` is built on `Stream()` via accumulation

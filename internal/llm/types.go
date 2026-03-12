@@ -223,3 +223,27 @@ func (r *Response) ToolCalls() []ToolCallData {
 func (r *Response) Reasoning() string {
 	return r.Message.Reasoning()
 }
+
+// ThinkingParts returns all thinking data from the response message,
+// including redacted thinking blocks, preserving order and signatures.
+func (r *Response) ThinkingParts() []ThinkingData {
+	return r.Message.ThinkingParts()
+}
+
+// ThinkingParts returns all thinking data from the message,
+// including redacted thinking blocks, preserving order and signatures.
+func (m Message) ThinkingParts() []ThinkingData {
+	var parts []ThinkingData
+	for _, p := range m.Content {
+		if p.Thinking == nil {
+			continue
+		}
+		switch p.Kind {
+		case KindThinking:
+			parts = append(parts, *p.Thinking)
+		case KindRedactedThinking:
+			parts = append(parts, ThinkingData{Redacted: true, Signature: p.Thinking.Signature})
+		}
+	}
+	return parts
+}
